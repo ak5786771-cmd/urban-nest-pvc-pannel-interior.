@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sakib Outreach Tracker</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .header {
+            background: #1e293b;
+            padding: 15px 20px;
+            border-bottom: 2px solid #3b82f6;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .header h1 { font-size: 1.3rem; color: #3b82f6; }
+        .header p { font-size: 0.8rem; color: #94a3b8; margin-top: 3px; }
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 10px;
+            background: #1e293b;
+            margin: 10px;
+            border-radius: 12px;
+        }
+        .stat-box { text-align: center; }
+        .stat-box .number { font-size: 1.5rem; font-weight: bold; color: #3b82f6; }
+        .stat-box .label { font-size: 0.7rem; color: #94a3b8; }
+        .tabs {
+            display: flex;
+            background: #1e293b;
+            margin: 0 10px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px 5px;
+            border: none;
+            background: transparent;
+            color: #94a3b8;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .tab-btn.active { background: #3b82f6; color: white; }
+        .tab-content { display: none; padding: 10px; }
+        .tab-content.active { display: block; }
+        .add-btn {
+            width: 100%;
+            padding: 15px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+        .entry-card {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #3b82f6;
+        }
+        .entry-card.replied { border-left-color: #22c55e; }
+        .entry-card.no-reply { border-left-color: #ef4444; }
+        .entry-card.follow-up { border-left-color: #f59e0b; }
+        .entry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .entry-name { font-size: 1rem; font-weight: bold; color: #f1f5f9; }
+        .entry-status {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+        .status-sent { background: #3b82f6; color: white; }
+        .status-seen { background: #8b5cf6; color: white; }
+        .status-replied { background: #22c55e; color: white; }
+        .status-no-reply { background: #ef4444; color: white; }
+        .status-meeting { background: #f59e0b; color: white; }
+        .status-closed { background: #10b981; color: white; }
+        .status-lost { background: #6b7280; color: white; }
+        .entry-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+        .entry-detail span { color: #e2e8f0; display: block; margin-top: 2px; }
+        .entry-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .action-btn {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #94a3b8;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .action-btn.edit { border-color: #3b82f6; color: #3b82f6; }
+        .action-btn.followup { border-color: #f59e0b; color: #f59e0b; }
+        .action-btn.delete { border-color: #ef4444; color: #ef4444; }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 200;
+            justify-content: center;
+            align-items: flex-end;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: #1e293b;
+            width: 100%;
+            max-height: 90vh;
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-header h2 { font-size: 1.2rem; color: #f1f5f9; }
+        .close-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            margin-bottom: 5px;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .save-btn {
+            width: 100%;
+            padding: 15px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .template-card {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 12px;
+        }
+        .template-card h3 {
+            font-size: 0.9rem;
+            color: #3b82f6;
+            margin-bottom: 8px;
+        }
+        .template-card p {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-bottom: 10px;
+        }
+        .template-text {
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: #e2e8f0;
+            line-height: 1.5;
+            border-left: 3px solid #3b82f6;
+        }
+        .copy-btn {
+            width: 100%;
+            padding: 10px;
+            background: #0f172a;
+            border: 1px solid #3b82f6;
+            color: #3b82f6;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+        .followup-item {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .followup-day {
+            background: #3b82f6;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            min-width: 60px;
+            text-align: center;
+        }
+        .followup-content h4 {
+            font-size: 0.9rem;
+            color: #f1f5f9;
+            margin-bottom: 4px;
+        }
+        .followup-content p { font-size: 0.75rem; color: #94a3b8; }
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #64748b;
+        }
+        .filter-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+        .filter-btn {
+            padding: 6px 14px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #94a3b8;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .filter-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📊 Sakib Outreach Tracker</h1>
+        <p>Web Design Client Closing System</p>
+    </div>
+    
+    <div class="stats-bar">
+        <div class="stat-box">
+            <div class="number" id="totalCount">0</div>
+            <div class="label">Total</div>
+        </div>
+        <div class="stat-box">
+            <div class="number" id="sentCount">0</div>
+            <div class="label">Sent</div>
+        </div>
+        <div class="stat-box">
+            <div class="number" id="repliedCount">0</div>
+            <div class="label">Replied</div>
+        </div>
+        <div class="stat-box">
+            <div class="number" id="meetingCount">0</div>
+            <div class="label">Meetings</div>
+        </div>
+        <div class="stat-box">
+            <div class="number" id="closedCount">0</div>
+            <div class="label">Closed</div>
+        </div>
+    </div>
+    
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('tracker')">📋 Tracker</button>
+        <button class="tab-btn" onclick="showTab('templates')">📝 Templates</button>
+        <button class="tab-btn" onclick="showTab('followup')">🔄 Follow-up</button>
+        <button class="tab-btn" onclick="showTab('strategy')">🎯 Strategy</button>
+    </div>
+    
+    <div id="tracker" class="tab-content active">
+        <button class="add-btn" onclick="openModal()">➕ Add New Outreach</button>
+        
+        <div class="filter-bar">
+            <button class="filter-btn active" onclick="filterEntries('all')">All</button>
+            <button class="filter-btn" onclick="filterEntries('sent')">Sent</button>
+            <button class="filter-btn" onclick="filterEntries('replied')">Replied</button>
+            <button class="filter-btn" onclick="filterEntries('no-reply')">No Reply</button>
+            <button class="filter-btn" onclick="filterEntries('meeting')">Meeting</button>
+            <button class="filter-btn" onclick="filterEntries('follow-up')">Follow-up</button>
+        </div>
+        
+        <div id="entriesList">
+            <div class="empty-state">
+                <p>No entries yet. Click "Add New Outreach" to start!</p>
+            </div>
+        </div>
+    </div>
+    
+    <div id="templates" class="tab-content">
+        <div class="template-card">
+            <h3>Template 1: Before-After Post 🔥</h3>
+            <p>Best for: Clinics with transformation posts</p>
+            <div class="template-text" id="t1">
+Hey [Name]! That before-after transformation is incredible 🔥 Quick question — when patients see this on your profile and want to book, do they DM you directly or call the clinic? I've noticed most clinics lose 30-40% of interested patients because there's no instant booking option. Just curious about your experience!
+            </div>
+            <button class="copy-btn" onclick="copyTemplate('t1')">📋 Copy Message</button>
+        </div>
+        
+        <div class="template-card">
+            <h3>Template 2: Reviews/Opening Hours ⏰</h3>
+            <p>Best for: Clinics with highlights/stories</p>
+            <div class="template-text" id="t2">
+Hi [Name]! Saw your opening hours highlight — helpful for patients! Do most bookings still come through phone calls during those hours, or do patients try to book online/DMs after hours too? I've been studying how dental clinics handle the "after-hours inquiry" problem. Would love to hear your take!
+            </div>
+            <button class="copy-btn" onclick="copyTemplate('t2')">📋 Copy Message</button>
+        </div>
+        
+        <div class="template-card">
+            <h3>Template 3: General Profile (Multi-location) ✨</h3>
+            <p>Best for: Clinics with multiple branches</p>
+            <div class="template-text" id="t3">
+Hey [Name]! Your smile transformations look amazing ✨ With [X] followers here, do patients mostly DM to book appointments, or do they find you through Google and call directly? Curious how clinics manage both channels without missing anyone!
+            </div>
+            <button class="copy-btn" onclick="copyTemplate('t3')">📋 Copy Message</button>
+        </div>
+        
+        <div class="template-card">
+            <h3>Template 4: No Website Link 🔗</h3>
+            <p>Best for: Clinics with no website in bio</p>
+            <div class="template-text" id="t4">
+Hi [Name]! Great profile! I noticed no website link — do patients find all info here only? How do they book appointments? I've been helping clinics set up simple booking pages that work 24/7. Would love to hear how you currently manage it!
+            </div>
+            <button class="copy-btn" onclick="copyTemplate('t4')">📋 Copy Message</button>
+        </div>
+        
+        <div class="template-card">
+            <h3>Template 5: Voice Note Script 🎙️</h3>
+            <p>Best for: Instagram voice notes (more personal)</p>
+            <div class="template-text" id="t5">
+"Hi [Name], Sakib here — saw your clinic's profile, looks amazing! Just had a quick question about how you handle new patient bookings. Do most people DM you or call? I've been chatting with a few clinic owners and noticed it's a common bottleneck. Would love to hear your experience, no pitch!"
+            </div>
+            <button class="copy-btn" onclick="copyTemplate('t5')">📋 Copy Script</button>
+        </div>
+    </div>
+    
+    <div id="followup" class="tab-content">
+        <div class="followup-item">
+            <div class="followup-day">Day 3</div>
+            <div class="followup-content">
+                <h4>Value-Add Follow-up</h4>
+                <p>Share a tip/article. No pitch. Build trust.</p>
+            </div>
+        </div>
+        <div class="template-card" style="margin-bottom:15px;">
+            <div class="template-text" id="fu1">
+Hi [Name], came across a quick tip on reducing no-shows that might help [Clinic Name]. Happy to share — no strings attached! Would a 2-min voice note work?
+            </div>
+            <button class="copy-btn" onclick="copyTemplate('fu1')">📋 Copy</button>
+        </div>
+        
+        <div class="followup-item">
+            <div class="followup-day">Day 7</div>
+            <div class="followup-content">
+                <h4>Social Proof Follow-up</h4>
+                <p>Share case study/result. Show value.</p>
+            </div>
+        </div>
+        <div class="template-card" style="margin-bottom:15px;">
+            <div class="template-text" id="fu2">
+Hi [Name], just helped a dental clinic in [City] set up online bookings — their appointment requests went up 40% in the first month. Thought of [Clinic Name]! Would a quick 5-min chat make sense to explore if similar results are possible?
+            </div>
+            <button class="copy-btn" onclick="copyTemplate('fu2')">📋 Copy</button>
+        </div>
+        
+        <div class="followup-item">
+            <div class="followup-day">Day 12</div>
+            <div class="followup-content">
+                <h4>Soft Close Follow-up</h4>
+                <p>Offer quick call. Low pressure.</p>
+            </div>
+        </div>
+        <div class="template-card" style="margin-bottom:15px;">
+            <div class="template-text" id="fu3">
+Hi [Name], would a 10-min call make sense to chat about your online booking setup? No pitch, just happy to share what's working for 3-4 clinics I work with. Your call — no worries if timing isn't right!
+            </div>
+            <button class="copy-btn" onclick="copyTemplate('fu3')">📋 Copy</button>
+        </div>
+        
+        <div class="followup-item">
+            <div class="followup-day">Day 21</div>
+            <div class="followup-content">
+                <h4>Break-up Message</h4>
+                <p>Polite goodbye. Leave door open.</p>
+            </div>
+        </div>
+        <div class="template-card" style="margin-bottom:15px;">
+            <div class="template-text" id="fu4">
+Hi [Name], totally understand if now isn't the right time for [Clinic Name]. I'll check back in a few months. Wishing you continued success! If anything changes, feel free to reach out anytime.
+            </div>
+            <button class="copy-btn" onclick="copyTemplate('fu4')">📋 Copy</button>
+        </div>
+    </div>
+    
+    <div id="strategy" class="tab-content">
+        <div class="template-card">
+            <h3>📱 Instagram Strategy</h3>
+            <p style="margin-bottom:10px;"><strong>Priority: #1 (Highest Response)</strong></p>
+            <div style="font-size:0.8rem;color:#94a3b8;line-height:1.6;">
+                <p>✅ Step 1: Story reply karo (genuine comment)</p>
+                <p>✅ Step 2: 1-2 posts pe meaningful comment</p>
+                <p>✅ Step 3: DM bhejo (Template use karo)</p>
+                <p>✅ Step 4: Voice note bhejo (more personal)</p>
+                <p>⚠️ Expected response: 15-20%</p>
+                <p>⚠️ Follow-ups allowed: 2-3 times</p>
+            </div>
+        </div>
+        
+        <div class="template-card">
+            <h3>📧 Email Strategy</h3>
+            <p style="margin-bottom:10px;"><strong>Priority: #2 (Medium)</strong></p>
+            <div style="font-size:0.8rem;color:#94a3b8;line-height:1.6;">
+                <p>✅ Subject: "Quick question about [Clinic Name]"</p>
+                <p>✅ Body: 4-5 lines max</p>
+                <p>✅ No attachments (spam folder)</p>
+                <p>⚠️ Expected response: 10-15%</p>
+                <p>⚠️ Follow-ups allowed: 2-3 times</p>
+            </div>
+        </div>
+        
+        <div class="template-card">
+            <h3>🗺️ Google Maps Strategy</h3>
+            <p style="margin-bottom:10px;"><strong>Priority: #3 (Lowest Response)</strong></p>
+            <div style="font-size:0.8rem;color:#94a3b8;line-height:1.6;">
+                <p>✅ Q&A section mein question karo</p>
+                <p>✅ Review reply mein soft mention</p>
+                <p>✅ Message button (agar available)</p>
+                <p>⚠️ Expected response: 5-10%</p>
+                <p>⚠️ Follow-ups allowed: 1 time</p>
+            </div>
+        </div>
+        
+        <div class="template-card">
+            <h3>📞 WhatsApp Strategy</h3>
+            <p style="margin-bottom:10px;"><strong>Priority: Warm leads only!</strong></p>
+            <div style="font-size:0.8rem;color:#94a3b8;line-height:1.6;">
+                <p>✅ Only after they reply on Instagram/Email</p>
+                <p>✅ Short voice notes best hai</p>
+                <p>⚠️ Expected response: 30-40% (warm)</p>
+                <p>⚠️ Follow-ups allowed: 1-2 times</p>
+            </div>
+        </div>
+        
+        <div class="template-card" style="border-left-color:#22c55e;">
+            <h3 style="color:#22c55e;">💡 Golden Rules</h3>
+            <div style="font-size:0.8rem;color:#94a3b8;line-height:1.6;margin-top:8px;">
+                <p>🎯 <strong>Pain point pehle, solution baad mein</strong></p>
+                <p>🎯 <strong>"Just curious" = best opener</strong></p>
+                <p>🎯 <strong>Voice note > Text (personal touch)</strong></p>
+                <p>🎯 <strong>Follow-up na karna = paisa chhodna</strong></p>
+                <p>🎯 <strong>Har din 5-10 outreach = consistency</strong></p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="modal">
